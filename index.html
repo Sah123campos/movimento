@@ -116,13 +116,13 @@ function controls(){
  $('heading').textContent=stages[current][0];$('legend').textContent=stages[current].slice(1).filter(Boolean).join(' · ');$('actions').replaceChildren();$('edge').hidden=current!==9||detached;
  if(current===2)button('Girar o rolo',()=>{velocity=11;spin+=.21;request()});
  if(current===8)finishes.forEach((name,i)=>button(name,()=>{finish=i;controls();$('actions').children[i].focus();request()}).setAttribute('aria-pressed',i===finish));
- if(current===9){const b=button(detached?'Baixar PNG':'Destacar cartaz',detached?download:detach);if(detached)b.focus({preventScroll:true})}
+ if(current===9){const b=button(detached?'Baixar PNG':'Destacar cartaz',detached?download:detach);if(detached&&document.activeElement===document.body)b.focus({preventScroll:true})}
 }
 function detach(){if(detached)return;detached=true;controls();request()}
 function download(){const out=document.createElement('canvas');out.width=1200;out.height=1640;poster(out.getContext('2d'),0,0,1200,1640);out.toBlob(blob=>{if(!blob)return;const link=document.createElement('a');link.download='movimento-'+finishes[finish]+'.png';link.href=URL.createObjectURL(blob);link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)},'image/png')}
 function request(){if(!frame)frame=requestAnimationFrame(draw)}
 function draw(now){
- frame=0;const dt=Math.min(.05,(now-previous)/1000);previous=now;
+ frame=0;if(!w||!h)return;const dt=Math.min(.05,(now-previous)/1000);previous=now;
  const journey=$('journey'),article=journey.firstElementChild,travel=journey.offsetHeight-article.offsetHeight;
  const pos=clamp(-journey.getBoundingClientRect().top/travel)*10;
  const idx=Math.min(9,Math.floor(pos)),t=pos-idx;
@@ -131,7 +131,7 @@ function draw(now){
  spin+=velocity*dt;velocity*=Math.exp(-dt*2.3);
  c.clearRect(0,0,w,h);
  const progress=quiet?(idx===9?1:.58):t;
- scenes[idx](progress);
+ scenes[idx](idx===9&&detached?1:progress);
  if(!quiet&&idx<9&&t>.83){const blend=(t-.83)/.17;c.save();c.globalAlpha=blend;rect(c,0,0,w,h,paper);scenes[idx+1](0);c.restore()}
  c.strokeStyle=ink;c.lineWidth=1;for(const x of [12,w-12])for(const y of [12,h-12]){c.beginPath();c.moveTo(x-7,y);c.lineTo(x+7,y);c.moveTo(x,y-7);c.lineTo(x,y+7);c.stroke()}
  if((current===2&&velocity>.02&&!quiet)||(detached&&tear<1))request();
